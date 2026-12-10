@@ -15,6 +15,27 @@ pi -e "$relay_dir" -e "$relay_dir/rex-workspace"
 
 Omit either `-e` to load only the other package. These flags add to your usual extensions; add `--no-extensions` to load only the explicit paths. No global installation is needed.
 
+### Everyday shell shortcut (optional)
+
+For regular use, install `rex-workspace` globally so any Pi session in Rex has the `rex_*` tools, and keep the Beads relay opt-in for coordinator sessions via a shell function:
+
+```sh
+pi install "$relay_dir/rex-workspace"
+```
+
+```sh
+# ~/.zshrc or ~/.bashrc
+PBR_ROOT="/absolute/path/to/pi-bead-relay"
+
+# Coordinator: global Pi (includes pi-rex-workspace) + opt-in Beads relay
+pior() {
+  command pi -e "$PBR_ROOT" "$@"
+}
+
+# Or, without installing rex-workspace globally:
+# pior() { command pi -e "$PBR_ROOT" -e "$PBR_ROOT/rex-workspace" "$@"; }
+```
+
 ## Watch one epic
 
 Enable the Beads events journal in the coordinator's ledger (`bd config set events-journal true`). Start the watcher from that workspace. A Pi subagent with `PI_SUBAGENT_RUN_DIR` set does not register relay tools or commands.
