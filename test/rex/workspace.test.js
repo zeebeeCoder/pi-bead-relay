@@ -62,7 +62,7 @@ test("all six operations select the local server and caller session, not the tar
       env: {
         HOME: dir,
         PATH: `${dir}:${process.env.PATH}`,
-        REX_SERVER: endpoint,
+        XDG_RUNTIME_DIR: dir,
         REX_BLOCK: origin,
         PI_CODING_AGENT_DIR: join(dir, "agent"),
       },
@@ -84,7 +84,7 @@ test("all six operations select the local server and caller session, not the tar
       "--timeout",
       "4s",
       "-S",
-      endpoint,
+      `unix://${join(dir, "rex", "server.sock")}`,
       "do",
       "-s",
       origin,
@@ -98,7 +98,12 @@ test("all six operations select the local server and caller session, not the tar
 
 test("reject remote/default sessions, aliases, malformed launches, invalid input and unsupported keys", async (t) => {
   const env = process.env;
-  process.env = { PATH: "", REX_SERVER: "ssh://other", REX_BLOCK: origin };
+  process.env = {
+    PATH: "",
+    XDG_RUNTIME_DIR: "/fixture",
+    REX_SERVER: "ssh://other",
+    REX_BLOCK: origin,
+  };
   t.after(() => {
     process.env = env;
   });

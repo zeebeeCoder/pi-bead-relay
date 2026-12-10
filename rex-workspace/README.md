@@ -6,7 +6,7 @@ From the desired Rex session, load the standalone package for one invocation:
 pi --no-extensions -e /absolute/path/to/rex-workspace
 ```
 
-Requires Pi, Node ≥22.19, `rex` preview.25 on `PATH`, a local Unix `REX_SERVER` and a live, full `REX_BLOCK`. No Beads, installation or listener. Each invocation of a tool selects the caller’s session, **not** the focused session or the one containing the requested target. Use full block IDs from the list, creation receipts, or a previous run. A block can outlive Pi; its label, window and foreground process can change.
+Requires Pi, Node ≥22.19, `rex` preview.25 on `PATH`, a live, full `REX_BLOCK` and a local Unix socket. When `REX_SERVER` is unset, the extension uses `$XDG_RUNTIME_DIR/rex/server.sock` (requires an absolute `XDG_RUNTIME_DIR`). An explicit `REX_SERVER` takes precedence. No Beads, installation or listener. Each invocation of a tool selects the caller’s session, **not** the focused session or the one containing the requested target. Use full block IDs from the list, creation receipts, or a previous run. A block can outlive Pi; its label, window and foreground process can change.
 
 | Tool | Behavior |
 | --- | --- |

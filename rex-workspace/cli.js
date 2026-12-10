@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
@@ -8,7 +9,12 @@ export const blockId = /^block:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/u;
 
 export async function call(request, signal) {
   signal?.throwIfAborted();
-  const { REX_SERVER: endpoint, REX_BLOCK: origin } = process.env;
+  const { REX_SERVER, XDG_RUNTIME_DIR, REX_BLOCK: origin } = process.env;
+  const endpoint =
+    REX_SERVER ??
+    (isAbsolute(XDG_RUNTIME_DIR ?? "")
+      ? `unix://${join(XDG_RUNTIME_DIR, "rex", "server.sock")}`
+      : undefined);
   if (!endpoint?.startsWith("unix:///") || !blockId.test(origin))
     throw new Error("Need a local Rex Unix endpoint and full REX_BLOCK");
   const args = [
