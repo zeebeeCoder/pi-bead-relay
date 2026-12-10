@@ -1,0 +1,16 @@
+node_modules/
+.husky/_/
+.DS_Store
+*.tgz
+*.log
+
+# Local work ledgers, agent settings and credentials.
+.beads/
+.dolt/
+.beads-credential-key
+*.db
+*.gate.lock*
+.pi/
+.env
+.env.*
+!.env.example

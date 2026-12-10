@@ -1,0 +1,27 @@
+{
+  "name": "pi-rex-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "keywords": [
+    "pi-package"
+  ],
+  "files": [
+    "index.js",
+    "workspace.js",
+    "cli.js",
+    "operation.lua"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.js"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "typebox": "*"
+  }
+}

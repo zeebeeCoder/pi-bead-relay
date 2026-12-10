@@ -1,0 +1,6 @@
+# Local ledger, hook shims, dependencies and generated lockfile
+.beads/
+.dolt/
+.husky/_/
+node_modules/
+package-lock.json

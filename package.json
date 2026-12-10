@@ -1,0 +1,48 @@
+{
+  "name": "pi-bead-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "keywords": [
+    "pi-package"
+  ],
+  "files": [
+    "src/*.js"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.js"
+    ]
+  },
+  "scripts": {
+    "test": "npm run test:format && npm run test:wake && npm run test:rex",
+    "test:packages": "node test/package-check.js",
+    "test:wake": "node --test test/watch.test.js test/wake.test.js",
+    "test:rex": "node --test test/rex/workspace.test.js",
+    "test:rex:live": "python3 test/rex/live.py",
+    "prepare": "husky",
+    "format": "prettier --write",
+    "format:all": "prettier --write .",
+    "format:check:all": "prettier --check .",
+    "format:check": "prettier --check",
+    "format:staged": "lint-staged",
+    "check:structure": "node scripts/check-structure.js",
+    "test:format": "node --test test/format.test.js"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs}": [
+      "prettier --write",
+      "node scripts/check-structure.js"
+    ]
+  },
+  "devDependencies": {
+    "acorn": "8.19.0",
+    "acorn-walk": "8.3.5",
+    "husky": "9.1.7",
+    "lint-staged": "16.4.0",
+    "prettier": "3.10.2"
+  }
+}
