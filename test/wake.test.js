@@ -6,8 +6,11 @@ import { wakeLab } from "./wake-lab.js";
 test("WL1: fenced native changes on a scratch embedded ledger reach the coordinator's Pi API", async (t) => {
   const f = await wakeLab(t);
   const epic = await f.create("--type", "epic", "Scope");
+  const doneBefore = await f.create("--parent", epic, "Already closed");
+  await f.bd("close", doneBefore);
   const target = await f.create("--parent", epic, "Ordinary build task");
   const first = await f.create("--parent", epic, "First prerequisite");
+  const chained = await f.create("--parent", epic, "Unblocked by target");
   const last = await f.create("External prerequisite");
   const related = await f.create("Related only");
   const outsideEpic = await f.create("--type", "epic", "Elsewhere");
@@ -18,6 +21,7 @@ test("WL1: fenced native changes on a scratch embedded ledger reach the coordina
   await f.bd("dep", "add", target, first);
   await f.bd("dep", "add", target, last);
   await f.bd("dep", "add", target, related, "--type", "relates-to");
+  await f.bd("dep", "add", chained, target);
   await f.bd("dep", "add", outside, other);
   await f.bd("dep", "add", nested, other);
 
@@ -60,6 +64,26 @@ test("WL1: fenced native changes on a scratch embedded ledger reach the coordina
     });
   }
 
+  function wakeBatch(changes) {
+    const summary = changes
+      .map(({ bead, reason }) => `${bead} ${reason}`)
+      .join(", ");
+    expected.push({
+      message: {
+        customType: "relay-wake",
+        display: true,
+        details: { epic, changes },
+        content: `[relay-wake] Reread ${epic}: ${summary}.`,
+      },
+      options: {
+        deliverAs: changes.some((c) => c.reason === "blocked")
+          ? "steer"
+          : "followUp",
+        triggerTurn: true,
+      },
+    });
+  }
+
   async function step(label, ...args) {
     await f.bd(...args);
     const entries = await f.journal(cursor);
@@ -86,7 +110,8 @@ test("WL1: fenced native changes on a scratch embedded ledger reach the coordina
     other,
   );
   await step("related close", "close", related);
-  await step("partial unblock", "close", first);
+  wake(first, "closed");
+  await step("direct child closes while target still blocked", "close", first);
   assert.deepEqual(await blockers(), [last]);
   assert.equal(await ready(), false);
   wake(target, "ready");
@@ -152,6 +177,15 @@ test("WL1: fenced native changes on a scratch embedded ledger reach the coordina
   );
   wake(target, "ready");
   await step("edge removed", "dep", "remove", target, outside);
+  wakeBatch([
+    { bead: target, reason: "closed" },
+    { bead: chained, reason: "ready" },
+  ]);
+  await step(
+    "closing a direct child that unblocks another coalesces into one wake",
+    "close",
+    target,
+  );
   wake(epic, "blocked");
   await step("epic hold", "update", epic, "--status", "blocked");
 
@@ -160,7 +194,12 @@ test("WL1: fenced native changes on a scratch embedded ledger reach the coordina
       pathToFileURL(process.env.PI_SDK)
     );
     const sm = SessionManager.inMemory();
-    const { customType, content, display, details } = f.messages[0].message;
+    const readyWake = f.messages.find(
+      (m) =>
+        m.message.details.bead === target &&
+        m.message.details.reason === "ready",
+    );
+    const { customType, content, display, details } = readyWake.message;
     sm.appendCustomMessageEntry(customType, content, display, details);
     const visible = convertToLlm(sm.buildSessionContext().messages).at(-1);
     assert.equal(visible.role, "user");

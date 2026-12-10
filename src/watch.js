@@ -14,8 +14,16 @@ export function createWatch(epic, source, publish) {
       const fence = await source.drain(next.cursor, signal);
       signal.throwIfAborted();
       if (!fence.gap && fence.cursor === next.cursor) {
-        for (const [bead, now] of graph) {
-          if (previous && now && previous.get(bead) !== now) publish(bead, now);
+        if (previous) {
+          const changes = [];
+          for (const [bead, now] of graph) {
+            if (now && previous.get(bead) !== now)
+              changes.push({ bead, reason: now });
+          }
+          if (changes.length) {
+            changes.sort((a, b) => a.bead.localeCompare(b.bead));
+            publish(changes);
+          }
         }
         previous = graph;
         state.cursor = next.cursor;

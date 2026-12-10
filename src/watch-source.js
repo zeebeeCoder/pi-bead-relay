@@ -92,7 +92,13 @@ export function watchSource(pi, cwd, epic) {
         const readyNow = !blocked.has(child.id) && ready.has(child.id);
         states.set(
           child.id,
-          child.status === "blocked" ? "blocked" : readyNow ? "ready" : null,
+          child.status === "blocked"
+            ? "blocked"
+            : child.status === "closed"
+              ? "closed"
+              : readyNow
+                ? "ready"
+                : null,
         );
       }
       return states;

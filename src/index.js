@@ -3,7 +3,7 @@ import { createWatch } from "./watch.js";
 
 const usage = "/relay watch <epic> | status | stop";
 const descriptions = {
-  watch: "Watch a Beads epic for newly ready or blocked work",
+  watch: "Watch a Beads epic for ready, closed, or blocked work",
   status: "Show the current relay watcher and drained journal cursor",
   stop: "Stop the relay watcher",
 };
@@ -32,22 +32,40 @@ export default function relay(pi) {
       throw Error(usage);
     if (current) throw Error("Relay already configured; stop it first");
     const source = watchSource(pi, ctx.cwd, epic);
-    current = createWatch(epic, source, (bead, reason) => {
+    const watcher = createWatch(epic, source, (changes) => {
+      const single = changes.length === 1;
+      const summary = changes
+        .map(({ bead, reason }) => `${bead} ${reason}`)
+        .join(", ");
+      const details = single
+        ? { epic, bead: changes[0].bead, reason: changes[0].reason }
+        : { epic, changes };
+      const content = single
+        ? `[relay-wake] Reread ${changes[0].bead} in ${epic}: ${changes[0].reason}.`
+        : `[relay-wake] Reread ${epic}: ${summary}.`;
       pi.sendMessage(
         {
           customType: "relay-wake",
           display: true,
-          details: { epic, bead, reason },
-          content: `[relay-wake] Reread ${bead} in ${epic}: ${reason}.`,
+          details,
+          content,
         },
         {
           triggerTurn: true,
-          deliverAs: reason === "blocked" ? "steer" : "followUp",
+          deliverAs: changes.some((c) => c.reason === "blocked")
+            ? "steer"
+            : "followUp",
         },
       );
     });
-    await current.start(signal);
-    return status();
+    current = watcher;
+    await watcher.start(signal);
+    const state = watcher.status();
+    if (state.phase !== "watching") {
+      await watcher.stop();
+      if (current === watcher) current = undefined;
+    }
+    return state;
   }
 
   for (const [verb, description] of Object.entries(descriptions)) {
