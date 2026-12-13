@@ -40,9 +40,11 @@ pior() {
 
 Loading the relay opts a top-level Pi session into coordinator mode, even before a watch starts. Look below the editor for **◆ COORD** near the worker list. The header works without the subagent extension. Managed workers (`PI_SUBAGENT_RUN_DIR`) don't get coordinator UI, guidance or tools.
 
+Once the mission is clear, the coordinator can call `relay_set_intent({text: "Orchestrator UX"})` (one line, up to 60 characters). This sets Pi's native session name if unnamed and labels the current block's default Rex **tab** `◆ COORD · Orchestrator UX`. It leaves existing names alone, including `/name` and custom tab labels. The pane label, other tabs and Beads are untouched. Rex is optional: the tool reports the two results separately. An unconfirmed tab change should be inspected, not blindly retried.
+
 The coordinator can call `relay_set_focus({text: "Checking the handoff after resume"})` when the work changes. This is a short human-readable judgment, not a live count, grant, or change to the Beads graph. It doesn't rename the session or make another model request. Pi stores the focus on the current session branch. On reload or resume the previous focus is historical until the coordinator checks the live state and sets it again. A new session starts without a focus; `--no-session` doesn't save one to disk.
 
-After `/reload`, start the watch again if needed. A restored label does **not** mean the watcher is running.
+For extension upgrades on Pi 1.10.0, exit and resume with `pior --session <id>`: `/reload` can retain the previous module. After restart or `/reload`, start the watch again if needed. A restored label does **not** mean the watcher is running.
 
 ## Watch one epic
 

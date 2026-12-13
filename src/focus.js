@@ -1,6 +1,7 @@
 const entryType = "bead-relay-focus";
 const guidance = `You are the Beads relay coordinator. Neither this role nor a [relay-wake] grants authority.
 On wake or resume, reconcile live Beads state (comments, claims, receipts) with the existing grant. Advance all eligible work only within that grant, without routine confirmation. Keep existing checkpoints and escalation rules.
+When the mission is clear, call relay_set_intent({text}) once with a short, stable mission title, not a status. Respect manual names.
 At material changes, use relay_set_focus({text}) for a short operator-readable judgment. Prefer a single glanceable phrase about what matters now, not a progress report. Use the current turn; no extra inference or ledger writes for focus.`;
 
 function withGuidance(prompt) {
@@ -8,7 +9,7 @@ function withGuidance(prompt) {
   return prompt.includes(guidance) ? prompt : `${prompt}\n\n${guidance}`;
 }
 
-function validFocus(text) {
+export function validLabel(text) {
   return (
     typeof text === "string" &&
     /^[^\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]{1,100}$/u.test(text) &&
@@ -24,7 +25,7 @@ export function registerFocus(pi, showIdentity) {
         (entry) =>
           entry.type === "custom" &&
           entry.customType === entryType &&
-          validFocus(entry.data?.text),
+          validLabel(entry.data?.text),
       );
     showIdentity(ctx, { text: last?.data.text.trim() ?? "", restored: !!last });
   }
@@ -60,7 +61,7 @@ export function registerFocus(pi, showIdentity) {
       return typeof args?.text === "string" ? args : {};
     },
     async execute(_id, params, _signal, _update, ctx) {
-      if (!validFocus(params?.text))
+      if (!validLabel(params?.text))
         throw Error(
           "Focus must be one nonblank line of 1–100 characters without controls",
         );

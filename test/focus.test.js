@@ -56,6 +56,7 @@ test("fresh prompts and resumed relay wakes add the same grant-bounded guidance"
     assert.match(role, /wake or resume.*live Beads.*existing grant/i);
     assert.match(role, /eligible work only within that grant/i);
     assert.match(role, /keep existing checkpoints and escalation/i);
+    assert.match(role, /relay_set_intent.*once.*stable mission/i);
     assert.match(
       role,
       /material changes.*relay_set_focus\(\{text\}\).*operator/i,

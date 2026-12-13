@@ -1,5 +1,6 @@
 import { registerFocus } from "./focus.js";
 import { refreshTitle, showIdentity } from "./identity.js";
+import { registerIntent } from "./intent.js";
 import { watchSource } from "./watch-source.js";
 import { createWatch } from "./watch.js";
 
@@ -15,6 +16,7 @@ export default function relay(pi) {
     return; // A spawned worker must not inherit coordinator watching.
   }
   registerFocus(pi, showIdentity);
+  registerIntent(pi);
 
   pi.on("session_info_changed", (_event, ctx) => refreshTitle(ctx));
 

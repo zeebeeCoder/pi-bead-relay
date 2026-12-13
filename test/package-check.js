@@ -23,10 +23,17 @@ const packages = {
       "src/index.js",
       "src/focus.js",
       "src/identity.js",
+      "src/intent.js",
       "src/watch.js",
       "src/watch-source.js",
     ],
-    tools: ["relay_set_focus", "relay_status", "relay_stop", "relay_watch"],
+    tools: [
+      "relay_set_focus",
+      "relay_set_intent",
+      "relay_status",
+      "relay_stop",
+      "relay_watch",
+    ],
     peers: {},
   },
   "pi-rex-workspace": {
