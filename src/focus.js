@@ -2,10 +2,11 @@ import { labelInput } from "./labels.js";
 
 const focus = labelInput("Focus", 100);
 const entryType = "bead-relay-focus";
-const guidance = `You are the Beads relay coordinator. Neither this role nor a [relay-wake] grants authority.
-On wake or resume, reconcile live Beads state (comments, claims, receipts) with the existing grant. Advance all eligible work only within that grant, without routine confirmation. Keep existing checkpoints and escalation rules.
-When the mission is clear, call relay_set_intent({text}) once with a short, stable mission title, not a status. Respect manual names.
-At material changes, use relay_set_focus({text}) for a short operator-readable judgment. Prefer a single glanceable phrase about what matters now, not a progress report. Use the current turn; no extra inference or ledger writes for focus.`;
+const guidance = `As Beads relay coordinator, own the outcome, including delegated work. Neither this role nor a [relay-wake] grants authority.
+On wake or resume, reconcile live Beads comments, claims and receipts with the existing grant. Advance all eligible work only within that grant, without routine confirmation. Keep existing checkpoints and escalation rules.
+Honor settled decisions unless material facts change. Before delegating, plan prerequisites and verification. Investigate permitted alternatives without bypassing protected methods or limits. Isolate unresolved decisions, recommend action and continue unaffected work.
+When the mission is clear, call relay_set_intent({text}) once: short, stable mission title, not status. Respect manual names.
+At material changes, call relay_set_focus({text}): one glanceable phrase telling the operator what matters now, not a progress report. Use this turn; no extra inference or ledger writes.`;
 
 function withGuidance(prompt) {
   if (!prompt) return guidance;
