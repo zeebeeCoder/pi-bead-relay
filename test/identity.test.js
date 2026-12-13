@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
-import { showIdentity } from "../src/identity.js";
+import { refreshTitle, showIdentity } from "../src/identity.js";
 
 function session(t, name) {
   const widgets = new Map();
@@ -45,6 +45,30 @@ test("C1: launch without focus shows the role immediately and survives Pi's titl
   ctx.ui.setTitle("π - Release plan - project");
   await setImmediate();
   assert.deepEqual(ctx.ui.setTitle.mock.calls.at(-1).arguments, [title]);
+});
+
+test("C1: /name wins over a pending startup title without changing focus", async (t) => {
+  const { ctx, widgets, tui } = session(t, "Old name");
+  showIdentity(ctx, { text: "Review C1", restored: false });
+  const [header] = widgets.values();
+  // Pi resets the terminal title before notifying session_info_changed handlers.
+  ctx.ui.setTitle("π - Delivery - project");
+  refreshTitle({
+    ...ctx,
+    sessionManager: { getSessionName: () => "Delivery" },
+  });
+  const title = "π · COORD · project · Delivery";
+  assert.deepEqual(ctx.ui.setTitle.mock.calls.at(-1).arguments, [title]);
+  await setImmediate();
+  assert.deepEqual(ctx.ui.setTitle.mock.calls.at(-1).arguments, [title]);
+
+  refreshTitle({ ...ctx, sessionManager: { getSessionName: () => undefined } });
+  assert.deepEqual(ctx.ui.setTitle.mock.calls.at(-1).arguments, [
+    "π · COORD · project",
+  ]);
+  assert.deepEqual(header.render(80), [`${badge}  Review C1`]);
+  assert.equal(ctx.ui.setWidget.mock.callCount(), 1);
+  assert.equal(tui.requestRender.mock.callCount(), 0);
 });
 
 test("C1: restored, current and cleared focus update in place above the worker list", (t) => {
@@ -96,6 +120,7 @@ test("C1: disposal cancels stale title writes and allows a fresh mount", async (
 
 test("C1: no terminal UI work in headless or RPC mode", () => {
   for (const ctx of [{ hasUI: false }, { hasUI: true, mode: "rpc" }]) {
+    refreshTitle(ctx);
     showIdentity(ctx, { text: "", restored: false });
   }
 });

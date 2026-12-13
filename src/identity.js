@@ -26,7 +26,7 @@ function render(theme, { text, restored }, width) {
   return [`${badge}  ${restored ? theme.fg("muted", detail) : detail}`];
 }
 
-export function showIdentity(ctx, { text, restored }) {
+export function refreshTitle(ctx) {
   if (!ctx.hasUI || ctx.mode === "rpc") return;
   const { ui } = ctx;
   const name = ctx.sessionManager?.getSessionName?.();
@@ -34,37 +34,44 @@ export function showIdentity(ctx, { text, restored }) {
     .filter(Boolean)
     .join(" · ")
     .replace(/\p{Cc}/gu, " ");
+  // A rename can arrive before the deferred startup write.
+  const header = headers.get(ui);
+  if (header) header.title = title;
   ui.setTitle?.(title);
+}
+
+export function showIdentity(ctx, { text, restored }) {
+  if (!ctx.hasUI || ctx.mode === "rpc") return;
+  const { ui } = ctx;
 
   // Pi moves a replaced widget to the end. Keep our original slot above workers.
   const header = headers.get(ui);
   if (header) {
-    Object.assign(header, { text, restored, title });
+    Object.assign(header, { text, restored });
     header.refresh();
-    return;
+  } else {
+    ui.setWidget(
+      "pi-bead-relay.identity",
+      (tui, theme) => {
+        const state = {
+          text,
+          restored,
+          refresh: () => tui.requestRender(),
+        };
+        headers.set(ui, state);
+        // Reassert once: Pi normally restores its default title after session_start.
+        const reapply = setImmediate(() => ui.setTitle?.(state.title));
+        return {
+          render: (width) => render(theme, state, width),
+          invalidate() {},
+          dispose() {
+            clearImmediate(reapply);
+            headers.delete(ui);
+          },
+        };
+      },
+      { placement: "belowEditor" },
+    );
   }
-
-  ui.setWidget(
-    "pi-bead-relay.identity",
-    (tui, theme) => {
-      const state = {
-        text,
-        restored,
-        title,
-        refresh: () => tui.requestRender(),
-      };
-      headers.set(ui, state);
-      // Reassert once: Pi normally restores its default title after session_start.
-      const reapply = setImmediate(() => ui.setTitle?.(state.title));
-      return {
-        render: (width) => render(theme, state, width),
-        invalidate() {},
-        dispose() {
-          clearImmediate(reapply);
-          headers.delete(ui);
-        },
-      };
-    },
-    { placement: "belowEditor" },
-  );
+  refreshTitle(ctx);
 }
