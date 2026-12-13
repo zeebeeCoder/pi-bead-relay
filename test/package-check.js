@@ -19,8 +19,14 @@ const packages = {
   "pi-bead-relay": {
     dir: ".",
     entry: "src/index.js",
-    runtime: ["src/index.js", "src/watch.js", "src/watch-source.js"],
-    tools: ["relay_status", "relay_stop", "relay_watch"],
+    runtime: [
+      "src/index.js",
+      "src/focus.js",
+      "src/identity.js",
+      "src/watch.js",
+      "src/watch-source.js",
+    ],
+    tools: ["relay_set_focus", "relay_status", "relay_stop", "relay_watch"],
     peers: {},
   },
   "pi-rex-workspace": {

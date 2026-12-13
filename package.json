@@ -18,7 +18,8 @@
     ]
   },
   "scripts": {
-    "test": "npm run test:format && npm run test:wake && npm run test:rex",
+    "test": "npm run test:format && npm run test:coordinator && npm run test:wake && npm run test:rex",
+    "test:coordinator": "node --test test/identity.test.js test/focus.test.js test/coordinator.test.js",
     "test:packages": "node test/package-check.js",
     "test:wake": "node --test test/watch.test.js test/wake.test.js",
     "test:rex": "node --test test/rex/workspace.test.js",

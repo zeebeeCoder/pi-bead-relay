@@ -36,6 +36,14 @@ pior() {
 # pior() { command pi -e "$PBR_ROOT" -e "$PBR_ROOT/rex-workspace" "$@"; }
 ```
 
+## Coordinator identity and focus
+
+Loading the relay opts a top-level Pi session into coordinator mode, even before a watch starts. Look below the editor for **◆ COORD** near the worker list. The header works without the subagent extension. Managed workers (`PI_SUBAGENT_RUN_DIR`) don't get coordinator UI, guidance or tools.
+
+The coordinator can call `relay_set_focus({text: "Checking the handoff after resume"})` when the work changes. This is a short human-readable judgment, not a live count, grant, or change to the Beads graph. It doesn't rename the session or make another model request. Pi stores the focus on the current session branch. On reload or resume the previous focus is historical until the coordinator checks the live state and sets it again. A new session starts without a focus; `--no-session` doesn't save one to disk.
+
+After `/reload`, start the watch again if needed. A restored label does **not** mean the watcher is running.
+
 ## Watch one epic
 
 Enable the Beads events journal in the coordinator's ledger (`bd config set events-journal true`). Start the watcher from that workspace. A Pi subagent with `PI_SUBAGENT_RUN_DIR` set does not register relay tools or commands.
@@ -58,6 +66,7 @@ A wake summarizes the difference between stable observations, not every intermed
 
 For development, run `npm ci`, then `npm test`. The Rex contract tests also require LuaJIT; the optional live smoke test requires Python 3 and a local Rex session.
 
+- `npm run test:coordinator` — coordinator identity, guidance, focus and session restoration.
 - `npm run test:wake` — real scratch embedded ledger; observes Pi's message API without starting Pi. Set `PI_SDK` to also check model-visible wake text with the installed SDK.
 - `npm run test:rex` — deterministic Rex contract. `npm run test:rex:live` uses disposable blocks in a local Rex session.
 - `PI_SDK=/absolute/path/to/pi-coding-agent/dist/index.js npm run test:packages` — pack both packages offline and load each artifact independently with the Pi resource loader. No provider calls or global installs.
