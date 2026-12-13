@@ -2,40 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { refreshTitle, showIdentity } from "../src/identity.js";
-
-function session(t, name) {
-  const widgets = new Map();
-  const theme = {
-    fg: (color, text) => `<${color}>${text}</${color}>`,
-    bold: (text) => `<b>${text}</b>`,
-    inverse: (text) => `<inverse>${text}</inverse>`,
-    colors: { toolPendingBg: "panelColor" },
-    style: (text, { fg, bg }) =>
-      bg ? `<${bg}><${fg}>${text}</${fg}></${bg}>` : `<${fg}>${text}</${fg}>`,
-  };
-  const tui = { requestRender: t.mock.fn() };
-  const ui = {
-    setTitle: t.mock.fn(),
-    setWidget: t.mock.fn((key, factory, options) => {
-      assert.equal(options.placement, "belowEditor");
-      assert.notEqual(key, "subagents");
-      widgets.get(key)?.dispose();
-      widgets.delete(key);
-      widgets.set(key, factory(tui, theme));
-    }),
-  };
-  const ctx = {
-    mode: "tui",
-    hasUI: true,
-    cwd: "/work/project",
-    ui,
-    sessionManager: Object.freeze({ getSessionName: () => name }),
-  };
-  t.after(() => {
-    for (const widget of widgets.values()) widget.dispose?.();
-  });
-  return { ctx, widgets, tui, theme };
-}
+import { widgetSession as session } from "./ui-fixture.js";
 
 const start =
   "<accent>\uE0B6</accent><inverse><accent><b> ◆ COORD </b></accent></inverse>";
@@ -136,9 +103,48 @@ test("C1: disposal cancels stale title writes and allows a fresh mount", async (
   assert.deepEqual(next.render(80), [badge]);
 });
 
-test("C1: no terminal UI work in headless or RPC mode", () => {
-  for (const ctx of [{ hasUI: false }, { hasUI: true, mode: "rpc" }]) {
+test("C1: deferred widget mount keeps the latest name and focus", async (t) => {
+  const { ctx, tui, theme } = session(t, "Old");
+  let mount;
+  ctx.ui.setWidget.mock.mockImplementation((_key, factory) => {
+    mount = factory;
+  });
+  showIdentity(ctx, { text: "Old focus", restored: true });
+  ctx.sessionManager.getSessionName = () => "Delivery";
+  showIdentity(ctx, { text: "Review C1", restored: false });
+  assert.equal(ctx.ui.setWidget.mock.callCount(), 1);
+  const widget = mount(tui, theme);
+  t.after(() => widget.dispose());
+  await setImmediate();
+  assert.deepEqual(ctx.ui.setTitle.mock.calls.at(-1).arguments, [
+    "π · COORD · project · Delivery",
+  ]);
+  assert.deepEqual(widget.render(80), [panel("Review C1")]);
+});
+
+test("C1: late disposal cannot remove the replacement header or reorder workers", (t) => {
+  const { ctx, widgets } = session(t);
+  showIdentity(ctx, { text: "First", restored: false });
+  const [old] = widgets.values();
+  old.dispose();
+  widgets.clear();
+  showIdentity(ctx, { text: "Second", restored: false });
+  const [current] = widgets.values();
+  widgets.set("subagents", {});
+  old.dispose();
+  showIdentity(ctx, { text: "Third", restored: false });
+  assert.equal(ctx.ui.setWidget.mock.callCount(), 2);
+  assert.equal([...widgets.values()][0], current);
+  assert.deepEqual(current.render(80), [panel("Third")]);
+});
+
+test("C1: no terminal UI work in headless or RPC mode", (t) => {
+  for (const mode of [{ hasUI: false }, { hasUI: true, mode: "rpc" }]) {
+    const { ctx } = session(t);
+    Object.assign(ctx, mode);
     refreshTitle(ctx);
     showIdentity(ctx, { text: "", restored: false });
+    assert.equal(ctx.ui.setTitle.mock.callCount(), 0);
+    assert.equal(ctx.ui.setWidget.mock.callCount(), 0);
   }
 });

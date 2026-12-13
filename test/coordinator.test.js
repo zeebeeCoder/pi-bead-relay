@@ -1,36 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import relay from "../src/index.js";
+import { widgetSession } from "./ui-fixture.js";
 
 // Exercise the public extension seam, not the two modules in isolation.
-function session(branch) {
+function session(t, branch) {
   const events = {},
-    tools = {},
-    widgets = new Map();
-  const ctx = {
-    cwd: "/work/ledger",
-    hasUI: true,
-    sessionManager: { getBranch: () => branch, getSessionName: () => "Pilot" },
-    ui: {
-      theme: {
-        fg: (_, s) => s,
-        bold: (s) => s,
-        inverse: (s) => s,
-        colors: { toolPendingBg: "panel" },
-        style: (s) => s,
-      },
-      setTitle() {},
-      setWidget(key, widget) {
-        widgets.delete(key);
-        widgets.set(
-          key,
-          typeof widget === "function"
-            ? widget({ requestRender() {} }, this.theme)
-            : widget,
-        );
-      },
-    },
-  };
+    tools = {};
+  const { ctx, widgets } = widgetSession(t, "Pilot");
+  ctx.sessionManager.getBranch = () => branch;
   const inherited = process.env.PI_SUBAGENT_RUN_DIR;
   try {
     delete process.env.PI_SUBAGENT_RUN_DIR;
@@ -46,17 +24,20 @@ function session(branch) {
   }
 
   const render = () =>
-    [...widgets.values()].flatMap((w) => w.render?.(90) ?? w).join("\n");
+    [...widgets.values()]
+      .flatMap((w) => w.render(90))
+      .join("\n")
+      .replace(/<\/?\w+>/g, "");
 
-  return { ctx, events, tools, render };
+  return { ctx, events, tools, widgets, render };
 }
 
-test("coordinator launch → focus → restart restores the label without starting a watch", async () => {
+test("coordinator launch → focus → restart restores the label without starting a watch", async (t) => {
   const branch = [];
-  const first = session(branch);
+  const first = session(t, branch);
   await first.events.session_start({ reason: "startup" }, first.ctx);
   assert.match(first.render(), /COORD/);
-  first.ctx.ui.setWidget("subagents", ["worker A"]);
+  first.widgets.set("subagents", { render: () => ["worker A"] });
   const text = "Checking the handoff";
   await first.tools.relay_set_focus.execute(
     "id",
@@ -65,13 +46,13 @@ test("coordinator launch → focus → restart restores the label without starti
     undefined,
     first.ctx,
   );
-  assert.match(
+  assert.equal(
     first.render(),
-    /\uE0B6 ◆ COORD  Checking the handoff \uE0B4\nworker A/,
+    "\uE0B6 ◆ COORD  Checking the handoff \uE0B4\nworker A",
   );
   await first.events.session_shutdown({ reason: "quit" }, first.ctx);
 
-  const next = session(structuredClone(branch));
+  const next = session(t, structuredClone(branch));
   await next.events.session_start({ reason: "startup" }, next.ctx);
   assert.match(next.render(), /COORD.*last known: Checking the handoff/);
   const status = await next.tools.relay_status.execute(

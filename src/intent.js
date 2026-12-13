@@ -1,16 +1,19 @@
 import { isAbsolute, join } from "node:path";
-import { validLabel } from "./focus.js";
+import { labelInput, role } from "./labels.js";
+
+const mission = labelInput("Mission", 60);
 
 // Resolve the tab from the caller's block, not the focused tab. Keep the
 // read/rename together and pass the label as data, never Lua source.
 const nameTab = `
 local a, session = rex.args, assert(rex.session_id)
 local host = assert(rex.call("server.status")).host_id
+assert(type(host) == "string" and host ~= "", "missing Rex host ID")
 local function owner()
   local view = assert(rex.call("session.view", {session_id=session}))
-  for _, w in ipairs(view.windows) do
-    for _, layer in ipairs(w.layers) do
-      for _, b in ipairs(layer.blocks) do
+  for _, w in ipairs(view.windows or {}) do
+    for _, layer in ipairs(w.layers or {}) do
+      for _, b in ipairs(layer.blocks or {}) do
         if b.block_id == a.block and b.host_id == host then return w end
       end
     end
@@ -56,7 +59,7 @@ async function nameRexTab(pi, text, signal) {
         "-e",
         nameTab,
         "--args",
-        JSON.stringify({ block, label: `◆ COORD · ${text}` }),
+        JSON.stringify({ block, label: `${role} · ${text}` }),
       ],
       { signal, timeout: 5000 },
     );
@@ -76,22 +79,10 @@ export function registerIntent(pi) {
     label: "Relay mission",
     description:
       "Name this Pi session and its local Rex tab once with a short, stable mission. Preserves custom names. Use relay_set_focus for progress.",
-    parameters: {
-      type: "object",
-      properties: { text: { type: "string", minLength: 1, maxLength: 60 } },
-      required: ["text"],
-      additionalProperties: false,
-    },
-    prepareArguments(args) {
-      return typeof args?.text === "string" ? args : {};
-    },
+    ...mission.spec,
     async execute(_id, args, signal) {
-      if (!validLabel(args?.text) || [...args.text].length > 60)
-        throw Error(
-          "Mission must be one nonblank line of 1–60 characters without controls",
-        );
+      const text = mission.parse(args?.text);
       signal?.throwIfAborted();
-      const text = args.text.trim();
       const existing = pi.getSessionName();
       if (!existing) pi.setSessionName(text);
       const session = existing

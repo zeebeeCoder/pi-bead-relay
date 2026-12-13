@@ -1,7 +1,7 @@
 import { basename } from "node:path";
+import { role } from "./labels.js";
 
 const headers = new WeakMap();
-const role = "◆ COORD";
 const graphemes = new Intl.Segmenter();
 
 // The relay also loads in plain Node without pi-tui. Budget conservatively
@@ -54,34 +54,35 @@ export function showIdentity(ctx, { text, restored }) {
   if (!ctx.hasUI || ctx.mode === "rpc") return;
   const { ui } = ctx;
 
-  // Pi moves a replaced widget to the end. Keep our original slot above workers.
+  // Pi moves a replaced widget to the end. Reserve the slot before a
+  // potentially deferred mount so focus and name changes update it in place.
   const header = headers.get(ui);
   if (header) {
     Object.assign(header, { text, restored });
-    header.refresh();
-  } else {
-    ui.setWidget(
-      "pi-bead-relay.identity",
-      (tui, theme) => {
-        const state = {
-          text,
-          restored,
-          refresh: () => tui.requestRender(),
-        };
-        headers.set(ui, state);
-        // Reassert once: Pi normally restores its default title after session_start.
-        const reapply = setImmediate(() => ui.setTitle?.(state.title));
-        return {
-          render: (width) => render(theme, state, width),
-          invalidate() {},
-          dispose() {
-            clearImmediate(reapply);
-            headers.delete(ui);
-          },
-        };
-      },
-      { placement: "belowEditor" },
-    );
+    header.refresh?.();
+    refreshTitle(ctx);
+    return;
   }
+  const state = { text, restored };
+  headers.set(ui, state);
   refreshTitle(ctx);
+  ui.setWidget(
+    "pi-bead-relay.identity",
+    (tui, theme) => {
+      state.refresh = () => tui.requestRender();
+      // Pi normally restores its default title after session_start.
+      const reapply = setImmediate(() => {
+        if (headers.get(ui) === state) ui.setTitle?.(state.title);
+      });
+      return {
+        render: (width) => render(theme, state, width),
+        invalidate() {},
+        dispose() {
+          clearImmediate(reapply);
+          if (headers.get(ui) === state) headers.delete(ui);
+        },
+      };
+    },
+    { placement: "belowEditor" },
+  );
 }

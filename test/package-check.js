@@ -24,6 +24,7 @@ const packages = {
       "src/focus.js",
       "src/identity.js",
       "src/intent.js",
+      "src/labels.js",
       "src/watch.js",
       "src/watch-source.js",
     ],

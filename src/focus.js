@@ -1,3 +1,6 @@
+import { labelInput } from "./labels.js";
+
+const focus = labelInput("Focus", 100);
 const entryType = "bead-relay-focus";
 const guidance = `You are the Beads relay coordinator. Neither this role nor a [relay-wake] grants authority.
 On wake or resume, reconcile live Beads state (comments, claims, receipts) with the existing grant. Advance all eligible work only within that grant, without routine confirmation. Keep existing checkpoints and escalation rules.
@@ -9,14 +12,6 @@ function withGuidance(prompt) {
   return prompt.includes(guidance) ? prompt : `${prompt}\n\n${guidance}`;
 }
 
-export function validLabel(text) {
-  return (
-    typeof text === "string" &&
-    /^[^\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]{1,100}$/u.test(text) &&
-    /[^\s\p{Default_Ignorable_Code_Point}]/u.test(text)
-  );
-}
-
 export function registerFocus(pi, showIdentity) {
   function restore(_event, ctx) {
     const last = ctx.sessionManager
@@ -25,7 +20,7 @@ export function registerFocus(pi, showIdentity) {
         (entry) =>
           entry.type === "custom" &&
           entry.customType === entryType &&
-          validLabel(entry.data?.text),
+          focus.valid(entry.data?.text),
       );
     showIdentity(ctx, { text: last?.data.text.trim() ?? "", restored: !!last });
   }
@@ -50,22 +45,9 @@ export function registerFocus(pi, showIdentity) {
     label: "Relay focus",
     description:
       "Set the coordinator's current focus for the operator in this Pi session only. Use one nonblank line without controls.",
-    parameters: {
-      type: "object",
-      properties: { text: { type: "string", minLength: 1, maxLength: 100 } },
-      required: ["text"],
-      additionalProperties: false,
-    },
-    // Pi can coerce scalars into strings. Leave required text missing instead.
-    prepareArguments(args) {
-      return typeof args?.text === "string" ? args : {};
-    },
+    ...focus.spec,
     async execute(_id, params, _signal, _update, ctx) {
-      if (!validLabel(params?.text))
-        throw Error(
-          "Focus must be one nonblank line of 1–100 characters without controls",
-        );
-      const text = params.text.trim();
+      const text = focus.parse(params?.text);
       pi.appendEntry(entryType, { text });
       showIdentity(ctx, { text, restored: false });
       return {
