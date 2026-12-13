@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { setImmediate } from "node:timers/promises";
+import { showIdentity } from "../src/identity.js";
+
+function session(t, name) {
+  const widgets = new Map();
+  const theme = {
+    fg: (color, text) => `<${color}>${text}</${color}>`,
+    bold: (text) => `<b>${text}</b>`,
+  };
+  const tui = { requestRender: t.mock.fn() };
+  const ui = {
+    setTitle: t.mock.fn(),
+    setWidget: t.mock.fn((key, factory, options) => {
+      assert.equal(options.placement, "belowEditor");
+      assert.notEqual(key, "subagents");
+      widgets.get(key)?.dispose();
+      widgets.delete(key);
+      widgets.set(key, factory(tui, theme));
+    }),
+  };
+  const ctx = {
+    mode: "tui",
+    hasUI: true,
+    cwd: "/work/project",
+    ui,
+    sessionManager: Object.freeze({ getSessionName: () => name }),
+  };
+  t.after(() => {
+    for (const widget of widgets.values()) widget.dispose?.();
+  });
+  return { ctx, widgets, tui, theme };
+}
+
+const badge = "<accent><b>◆ COORD</b></accent>";
+
+test("C1: launch without focus shows the role immediately and survives Pi's title reset", async (t) => {
+  const { ctx, widgets } = session(t, "Release plan");
+  assert.equal(showIdentity(ctx, { text: "", restored: false }), undefined);
+  const [header] = widgets.values();
+  assert.deepEqual(header.render(80), [badge]);
+  const title = "π · COORD · project · Release plan";
+  assert.deepEqual(ctx.ui.setTitle.mock.calls[0].arguments, [title]);
+  ctx.ui.setTitle("π - Release plan - project");
+  await setImmediate();
+  assert.deepEqual(ctx.ui.setTitle.mock.calls.at(-1).arguments, [title]);
+});
+
+test("C1: restored, current and cleared focus update in place above the worker list", (t) => {
+  const { ctx, widgets, tui } = session(t);
+  showIdentity(ctx, { text: "Check replay", restored: true });
+  const [header] = widgets.values();
+  assert.deepEqual(header.render(80), [
+    `${badge}  <muted>last known: Check replay</muted>`,
+  ]);
+  const workers = {};
+  widgets.set("subagents", workers);
+  showIdentity({ ...ctx }, { text: "Review C1", restored: false });
+  assert.deepEqual(header.render(80), [`${badge}  Review C1`]);
+  showIdentity(ctx, { text: "", restored: true });
+  assert.deepEqual(header.render(80), [badge]);
+  assert.equal(tui.requestRender.mock.callCount(), 2);
+  assert.equal(ctx.ui.setWidget.mock.callCount(), 1);
+  assert.deepEqual([...widgets.values()], [header, workers]);
+  assert.deepEqual(ctx.ui.setTitle.mock.calls.at(-1).arguments, [
+    "π · COORD · project",
+  ]);
+});
+
+test("C1: narrow renders stay on one row and resize without losing focus or freezing the theme", (t) => {
+  const { ctx, widgets, theme } = session(t);
+  delete ctx.ui.setTitle;
+  const text = "界".repeat(100);
+  showIdentity(ctx, { text, restored: false });
+  const [header] = widgets.values();
+  assert.deepEqual(header.render(14), [`${badge}  界界…`]);
+  assert.deepEqual(header.render(7), [badge]);
+  theme.fg = (_, value) => value;
+  header.invalidate();
+  assert.deepEqual(header.render(209), [`<b>◆ COORD</b>  ${text}`]);
+});
+
+test("C1: disposal cancels stale title writes and allows a fresh mount", async (t) => {
+  const { ctx, widgets } = session(t);
+  showIdentity(ctx, { text: "Old", restored: false });
+  const [header] = widgets.values();
+  header.dispose();
+  widgets.clear();
+  await setImmediate();
+  assert.equal(ctx.ui.setTitle.mock.callCount(), 1);
+  showIdentity(ctx, { text: "", restored: false });
+  const [next] = widgets.values();
+  assert.deepEqual(next.render(80), [badge]);
+});
+
+test("C1: no terminal UI work in headless or RPC mode", () => {
+  for (const ctx of [{ hasUI: false }, { hasUI: true, mode: "rpc" }]) {
+    showIdentity(ctx, { text: "", restored: false });
+  }
+});
