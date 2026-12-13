@@ -16,6 +16,7 @@ function session(branch) {
         fg: (_, s) => s,
         bold: (s) => s,
         inverse: (s) => s,
+        colors: { toolPendingBg: "panel" },
         style: (s) => s,
       },
       setTitle() {},
@@ -64,7 +65,10 @@ test("coordinator launch → focus → restart restores the label without starti
     undefined,
     first.ctx,
   );
-  assert.match(first.render(), /COORD  Checking the handoff \nworker A/);
+  assert.match(
+    first.render(),
+    /\uE0B6 ◆ COORD  Checking the handoff \uE0B4\nworker A/,
+  );
   await first.events.session_shutdown({ reason: "quit" }, first.ctx);
 
   const next = session(structuredClone(branch));
