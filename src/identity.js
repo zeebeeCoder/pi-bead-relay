@@ -19,11 +19,16 @@ function clip(text, width) {
 
 function render(theme, { text, restored }, width) {
   if (width <= 0) return [];
-  const badge = theme.fg("accent", theme.bold(role.slice(0, width)));
-  if (!text || width <= role.length + 2) return [badge];
+  const label = width >= role.length + 2 ? ` ${role} ` : role.slice(0, width);
+  const badge = theme.inverse(theme.fg("accent", theme.bold(label)));
+  const remaining = width - label.length - 2; // pad both ends of the focus panel
+  if (!text || remaining <= 0) return [badge];
   const focus = restored ? `last known: ${text}` : text;
-  const detail = clip(focus, width - role.length - 2);
-  return [`${badge}  ${restored ? theme.fg("muted", detail) : detail}`];
+  const detail = theme.style(` ${clip(focus, remaining)} `, {
+    fg: restored ? "muted" : "syntaxVariable",
+    bg: "toolPendingBg",
+  });
+  return [badge + detail];
 }
 
 export function refreshTitle(ctx) {

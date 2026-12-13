@@ -8,6 +8,8 @@ function session(t, name) {
   const theme = {
     fg: (color, text) => `<${color}>${text}</${color}>`,
     bold: (text) => `<b>${text}</b>`,
+    inverse: (text) => `<inverse>${text}</inverse>`,
+    style: (text, { fg, bg }) => `<${bg}><${fg}>${text}</${fg}></${bg}>`,
   };
   const tui = { requestRender: t.mock.fn() };
   const ui = {
@@ -33,7 +35,11 @@ function session(t, name) {
   return { ctx, widgets, tui, theme };
 }
 
-const badge = "<accent><b>◆ COORD</b></accent>";
+const badge = "<inverse><accent><b> ◆ COORD </b></accent></inverse>";
+
+function panel(text, fg = "syntaxVariable") {
+  return `<toolPendingBg><${fg}> ${text} </${fg}></toolPendingBg>`;
+}
 
 test("C1: launch without focus shows the role immediately and survives Pi's title reset", async (t) => {
   const { ctx, widgets } = session(t, "Release plan");
@@ -66,7 +72,7 @@ test("C1: /name wins over a pending startup title without changing focus", async
   assert.deepEqual(ctx.ui.setTitle.mock.calls.at(-1).arguments, [
     "π · COORD · project",
   ]);
-  assert.deepEqual(header.render(80), [`${badge}  Review C1`]);
+  assert.deepEqual(header.render(80), [badge + panel("Review C1")]);
   assert.equal(ctx.ui.setWidget.mock.callCount(), 1);
   assert.equal(tui.requestRender.mock.callCount(), 0);
 });
@@ -76,12 +82,12 @@ test("C1: restored, current and cleared focus update in place above the worker l
   showIdentity(ctx, { text: "Check replay", restored: true });
   const [header] = widgets.values();
   assert.deepEqual(header.render(80), [
-    `${badge}  <muted>last known: Check replay</muted>`,
+    badge + panel("last known: Check replay", "muted"),
   ]);
   const workers = {};
   widgets.set("subagents", workers);
   showIdentity({ ...ctx }, { text: "Review C1", restored: false });
-  assert.deepEqual(header.render(80), [`${badge}  Review C1`]);
+  assert.deepEqual(header.render(80), [badge + panel("Review C1")]);
   showIdentity(ctx, { text: "", restored: true });
   assert.deepEqual(header.render(80), [badge]);
   assert.equal(tui.requestRender.mock.callCount(), 2);
@@ -98,11 +104,18 @@ test("C1: narrow renders stay on one row and resize without losing focus or free
   const text = "界".repeat(100);
   showIdentity(ctx, { text, restored: false });
   const [header] = widgets.values();
-  assert.deepEqual(header.render(14), [`${badge}  界界…`]);
-  assert.deepEqual(header.render(7), [badge]);
+  assert.deepEqual(header.render(16), [badge + panel("界界…")]);
+  assert.deepEqual(header.render(11), [badge]);
+  assert.deepEqual(header.render(7), [
+    "<inverse><accent><b>◆ COORD</b></accent></inverse>",
+  ]);
+  assert.deepEqual(header.render(0), []);
   theme.fg = (_, value) => value;
+  theme.style = (value) => value;
   header.invalidate();
-  assert.deepEqual(header.render(209), [`<b>◆ COORD</b>  ${text}`]);
+  assert.deepEqual(header.render(211), [
+    `<inverse><b> ◆ COORD </b></inverse> ${text} `,
+  ]);
 });
 
 test("C1: disposal cancels stale title writes and allows a fresh mount", async (t) => {

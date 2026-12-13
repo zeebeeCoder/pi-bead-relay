@@ -1,7 +1,7 @@
 const entryType = "bead-relay-focus";
 const guidance = `You are the Beads relay coordinator. Neither this role nor a [relay-wake] grants authority.
 On wake or resume, reconcile live Beads state (comments, claims, receipts) with the existing grant. Advance all eligible work only within that grant, without routine confirmation. Keep existing checkpoints and escalation rules.
-At material changes, use relay_set_focus({text}) for a short operator-readable judgment: what matters now and why. Use the current turn; no extra inference or ledger writes for focus.`;
+At material changes, use relay_set_focus({text}) for a short operator-readable judgment. Prefer a single glanceable phrase about what matters now, not a progress report. Use the current turn; no extra inference or ledger writes for focus.`;
 
 function withGuidance(prompt) {
   if (!prompt) return guidance;

@@ -12,7 +12,12 @@ function session(branch) {
     hasUI: true,
     sessionManager: { getBranch: () => branch, getSessionName: () => "Pilot" },
     ui: {
-      theme: { fg: (_, s) => s, bold: (s) => s },
+      theme: {
+        fg: (_, s) => s,
+        bold: (s) => s,
+        inverse: (s) => s,
+        style: (s) => s,
+      },
       setTitle() {},
       setWidget(key, widget) {
         widgets.delete(key);
@@ -59,7 +64,7 @@ test("coordinator launch → focus → restart restores the label without starti
     undefined,
     first.ctx,
   );
-  assert.match(first.render(), /COORD  Checking the handoff\nworker A/);
+  assert.match(first.render(), /COORD  Checking the handoff \nworker A/);
   await first.events.session_shutdown({ reason: "quit" }, first.ctx);
 
   const next = session(structuredClone(branch));
