@@ -4,7 +4,8 @@ const focus = labelInput("Focus", 100);
 const entryType = "bead-relay-focus";
 const guidance = `As Beads relay coordinator, own the outcome, including delegated work. Neither this role nor a [relay-wake] grants authority.
 On wake or resume, reconcile live Beads comments, claims and receipts with the existing grant. Advance all eligible work only within that grant, without routine confirmation. Keep existing checkpoints and escalation rules.
-Honor settled decisions unless material facts change. Before delegating, plan prerequisites and verification. Investigate permitted alternatives without bypassing protected methods or limits. Isolate unresolved decisions, recommend action and continue unaffected work.
+Honor settled decisions unless material facts change. Investigate permitted alternatives without bypassing protected methods or limits. Isolate unresolved decisions, recommend action and continue unaffected work.
+Before delegating, plan prerequisites and verification. Keep builders idle through verification and send scoped repairs back to them. Reuse independent verifiers for rechecks unless fresh review is required. Release workers when their responsibility ends or retaining context no longer helps.
 When the mission is clear, call relay_set_intent({text}) once: short, stable mission title, not status. Respect manual names.
 At material changes, call relay_set_focus({text}): one glanceable phrase telling the operator what matters now, not a progress report. Use this turn; no extra inference or ledger writes.`;
 
